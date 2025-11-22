@@ -1,0 +1,31 @@
+{
+  "name": "solar-panel-calculator",
+  "version": "1.0.0",
+  "description": "Professional solar panel calculator for lead generation and UK solar estimates",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "serve": "python -m http.server 8000",
+    "dev": "python -m http.server 8000"
+  },
+  "keywords": [
+    "solar",
+    "calculator",
+    "solar-panels",
+    "renewable-energy",
+    "lead-generation",
+    "uk-solar",
+    "responsive",
+    "mobile-first"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/solar-panel-calculator.git"
+  },
+  "homepage": "https://your-username.github.io/solar-panel-calculator",
+  "bugs": {
+    "url": "https://github.com/your-username/solar-panel-calculator/issues"
+  }
+}

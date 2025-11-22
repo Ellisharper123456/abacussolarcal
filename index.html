@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Free solar panel calculator - Design your solar system and get an instant quote">
+    <title>Solar Panel Calculator | Free Instant Quote</title>
+    
+    <!-- Leaflet CSS for map functionality -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">☀️ SolarCalc</h1>
+            <p class="tagline">Design Your Solar System in Minutes</p>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h2>Calculate Your Solar Savings</h2>
+            <p>Use our interactive tool to design your solar system and see how much you could save</p>
+        </div>
+    </section>
+
+    <!-- Mobile Sticky Progress Bar -->
+    <div class="mobile-sticky-progress" id="mobileProgress" style="display: none;">
+        <div class="mobile-progress-container">
+            <div class="mobile-progress-bar">
+                <div class="mobile-progress-fill" id="mobileProgressFill"></div>
+            </div>
+            <div class="mobile-progress-text">
+                <span id="mobileProgressLabel">Step 2 of 4</span>
+                <span id="mobileProgressDesc">Configure System</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Calculator Section -->
+    <main class="main-content">
+        <div class="container">
+            
+            <!-- Progress Bar -->
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            
+            <!-- Step Indicator -->
+            <div class="steps" id="stepIndicator">
+                <div class="step active" data-step="1">
+                    <span class="step-number">1</span>
+                    <span class="step-text">Search & Draw</span>
+                </div>
+                <div class="step" data-step="2">
+                    <span class="step-number">2</span>
+                    <span class="step-text">Configure</span>
+                </div>
+                <div class="step" data-step="3">
+                    <span class="step-number">3</span>
+                    <span class="step-text">Results</span>
+                </div>
+                <div class="step" data-step="4">
+                    <span class="step-number">4</span>
+                    <span class="step-text">Get Quote</span>
+                </div>
+            </div>
+
+            <!-- Calculator Card -->
+            <div class="calculator-card">
+                
+                <!-- Step 1: Address Search & Draw -->
+                <div class="calculator-step active" id="step1">
+                    <h3>Find Your Property & Draw Roof Area</h3>
+                    <div class="search-wrapper">
+                        <input type="text" id="addressSearch" placeholder="Enter your property address..." class="search-input">
+                        <button id="searchBtn" class="btn btn-primary">Search</button>
+                    </div>
+                    
+                    <div class="design-controls" id="drawingControls" style="display: none;">
+                        <div class="drawing-instruction">
+                            <div class="instruction-icon">🏠</div>
+                            <div class="instruction-content">
+                                <h4>Draw Your Roof Area</h4>
+                                <p>Choose the easiest method to outline your roof for accurate solar panel calculations</p>
+                            </div>
+                        </div>
+                        
+                        <div class="drawing-buttons">
+                            <button id="drawRectangleBtn" class="drawing-btn drawing-btn-primary">
+                                <div class="drawing-btn-icon">📐</div>
+                                <div class="drawing-btn-content">
+                                    <div class="drawing-btn-title">Simple Rectangle</div>
+                                    <div class="drawing-btn-desc">Click & drag to create a rectangle (recommended for most roofs)</div>
+                                </div>
+                            </button>
+                            
+                            <button id="drawPolygonBtn" class="drawing-btn drawing-btn-secondary">
+                                <div class="drawing-btn-icon">✏️</div>
+                                <div class="drawing-btn-content">
+                                    <div class="drawing-btn-title">Custom Shape</div>
+                                    <div class="drawing-btn-desc">Click points to trace exact roof outline (for complex shapes)</div>
+                                </div>
+                            </button>
+                            
+                            <button id="clearDrawingBtn" class="drawing-btn drawing-btn-clear" style="display: none;">
+                                <div class="drawing-btn-icon">🗑️</div>
+                                <div class="drawing-btn-content">
+                                    <div class="drawing-btn-title">Start Over</div>
+                                    <div class="drawing-btn-desc">Clear current drawing and try again</div>
+                                </div>
+                            </button>
+                        </div>
+                        
+                        <div class="drawing-help" id="drawingHelp" style="display: none;">
+                            <div class="help-content" id="helpContent">
+                                <!-- Help text will be updated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="map" class="map-container"></div>
+                    
+                    <div class="info-box" id="roofInfoBox" style="display: none;">
+                        <p><strong>Roof Area:</strong> <span id="roofAreaDisplay">-</span></p>
+                        <p><strong>Estimated Panels:</strong> <span id="panelCountDisplay">-</span></p>
+                    </div>
+                    
+                    <!-- Mobile notification container below map -->
+                    <div id="mobileNotificationContainer" class="mobile-notification-container"></div>
+                </div>
+
+                <!-- Sticky Navigation Bar for Step 1 -->
+                <div class="sticky-nav" id="stickyNav1" style="display: none;">
+                    <div class="container">
+                        <div class="sticky-nav-content">
+                            <div class="sticky-nav-info">
+                                <span class="sticky-label">Roof drawn!</span>
+                                <span id="stickyPanelCount" class="sticky-value">-</span> panels estimated
+                            </div>
+                            <button id="stickyNextBtn" class="btn btn-primary btn-large">
+                                Continue to Configure →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Design System -->
+                <div class="calculator-step" id="step2">
+                    <h3>Tell Us About Your Property</h3>
+                    <p class="instruction">Please provide some basic information to help us calculate your solar potential</p>
+
+                    <div class="config-grid">
+                        <div class="config-item">
+                            <label for="electricityRate">Electricity Rate (p/kWh)</label>
+                            <input type="number" id="electricityRate" class="input" value="28" step="1" min="10" max="100">
+                            <small class="input-help">Standard UK rate - adjust if yours is different</small>
+                        </div>
+
+                        <div class="config-item">
+                            <label for="averageBill">Average Monthly Bill (£)</label>
+                            <input type="number" id="averageBill" class="input" value="150" step="10" min="30" max="500" placeholder="e.g. 150">
+                            <small class="input-help">Your typical monthly electricity spend</small>
+                        </div>
+
+                        <div class="config-item">
+                            <label for="batteryStorage">Battery Storage</label>
+                            <select id="batteryStorage" class="input">
+                                <option value="0" selected>No Battery</option>
+                                <option value="5">5 kWh Battery (£3,500)</option>
+                                <option value="10">10 kWh Battery (£6,500)</option>
+                                <option value="15">15 kWh Battery (£9,000)</option>
+                            </select>
+                            <small class="input-help">Store excess energy for evening use</small>
+                        </div>
+
+                        <div class="config-item">
+                            <label for="roofOrientation">Roof Direction</label>
+                            <select id="roofOrientation" class="input">
+                                <option value="1.0" selected>South (Best)</option>
+                                <option value="0.95">South-East / South-West</option>
+                                <option value="0.88">East / West</option>
+                                <option value="0.78">North-East / North-West</option>
+                                <option value="0.65">North</option>
+                            </select>
+                            <small class="input-help">Which direction does your roof face?</small>
+                        </div>
+
+                        <div class="config-item">
+                            <label for="roofTilt">Roof Pitch</label>
+                            <select id="roofTilt" class="input">
+                                <option value="1.0" selected>Standard (30-45°)</option>
+                                <option value="0.95">Shallow (15-30°)</option>
+                                <option value="0.85">Flat (0-15°) or Steep (45°+)</option>
+                            </select>
+                            <small class="input-help">Approximate angle of your roof</small>
+                        </div>
+
+                        <div class="config-item">
+                            <label for="panelSize">Solar Panel Type</label>
+                            <select id="panelSize" class="input">
+                                <option value="450" selected>450W - Standard (Recommended)</option>
+                                <option value="500">500W - High Efficiency (Larger)</option>
+                            </select>
+                            <small class="input-help">Higher wattage = more power per panel</small>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <p><strong>Roof Area:</strong> <span id="roofAreaDisplay2">-</span></p>
+                        <p><strong>Number of Panels:</strong> <span id="panelCountDisplay2">-</span></p>
+                        <p><strong>System Size:</strong> <span id="systemSizeDisplay">-</span></p>
+                    </div>
+                </div>
+
+                <!-- Sticky Navigation Bar for Step 2 -->
+                <div class="sticky-nav" id="stickyNav2" style="display: none;">
+                    <div class="container">
+                        <div class="sticky-nav-content">
+                            <div class="sticky-nav-info">
+                                <span class="sticky-label">System:</span>
+                                <span id="stickyPanelCount2" class="sticky-value">-</span> panels estimated
+                            </div>
+                            <div style="display: flex; gap: 0.75rem; width: 100%;">
+                                <button id="stickyBackBtn1" class="btn btn-outline" style="flex: 1;">← Back</button>
+                                <button id="stickyCalculateBtn" class="btn btn-primary btn-large" style="flex: 2;">
+                                    Calculate My Savings →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Results -->
+                <div class="calculator-step" id="step3">
+                    <h3>Your Solar Estimate</h3>
+                    <p class="instruction">Here's what a solar system could save you</p>
+                    
+                    <div class="results-grid">
+                        <div class="result-card">
+                            <div class="result-icon">⚡</div>
+                            <div class="result-label">System Size</div>
+                            <div class="result-value" id="resultSystemSize">-</div>
+                        </div>
+
+                        <div class="result-card">
+                            <div class="result-icon">🔆</div>
+                            <div class="result-label">Number of Panels</div>
+                            <div class="result-value" id="resultPanelCount">-</div>
+                        </div>
+
+                        <div class="result-card">
+                            <div class="result-icon">💰</div>
+                            <div class="result-label">Estimated Cost</div>
+                            <div class="result-value" id="resultCost">-</div>
+                            <div class="result-sublabel" id="resultBatteryInfo"></div>
+                        </div>
+
+                        <div class="result-card">
+                            <div class="result-icon">💡</div>
+                            <div class="result-label">Annual Generation</div>
+                            <div class="result-value" id="resultGeneration">-</div>
+                        </div>
+
+                        <div class="result-card highlight">
+                            <div class="result-icon">💵</div>
+                            <div class="result-label">Annual Savings</div>
+                            <div class="result-value" id="resultSavings">-</div>
+                        </div>
+
+                        <div class="result-card highlight">
+                            <div class="result-icon">⏱️</div>
+                            <div class="result-label">Payback Period</div>
+                            <div class="result-value" id="resultPayback">-</div>
+                        </div>
+
+                        <div class="result-card highlight">
+                            <div class="result-icon">📈</div>
+                            <div class="result-label">20-Year Savings</div>
+                            <div class="result-value" id="result25YearSavings">-</div>
+                        </div>
+
+                        <div class="result-card highlight">
+                            <div class="result-icon">🌍</div>
+                            <div class="result-label">CO₂ Offset (Annual)</div>
+                            <div class="result-value" id="resultCO2">-</div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Sticky Navigation Bar for Step 3 -->
+                <div class="sticky-nav" id="stickyNav3" style="display: none;">
+                    <div class="container">
+                        <div class="sticky-nav-content">
+                            <button id="stickyBackBtn2" class="btn btn-outline" onclick="window.navigateToStep(2)">← Back</button>
+                            <button id="stickyGetQuoteBtn" class="btn btn-primary btn-large" onclick="window.navigateToStep(4)">
+                                Get My Detailed Quote →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Lead Form -->
+                <div class="calculator-step" id="step4">
+                    <div class="form-header">
+                        <h3>Get Your Complete Results</h3>
+                        <p class="instruction">Just a few details and we'll email your full solar savings report, including detailed recommendations and financing options.</p>
+                    </div>
+                    
+                    <form id="leadForm" class="lead-form">
+                        <div class="form-section">
+                            <h4 class="form-section-title">Your Details</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="firstName">First Name <span class="required">*</span></label>
+                                    <input type="text" id="firstName" name="firstName" required class="input" placeholder="Enter your first name">
+                                </div>
+                                <div class="form-group">
+                                    <label for="lastName">Last Name <span class="required">*</span></label>
+                                    <input type="text" id="lastName" name="lastName" required class="input" placeholder="Enter your last name">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="email">Email Address <span class="required">*</span></label>
+                                    <input type="email" id="email" name="email" required class="input" placeholder="your.email@example.com">
+                                </div>
+                                <div class="form-group">
+                                    <label for="phone">Phone Number <span class="required">*</span></label>
+                                    <input type="tel" id="phone" name="phone" required class="input" placeholder="07XXX XXXXXX">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4 class="form-section-title">Property Information</h4>
+                            <div class="form-group">
+                                <label for="propertyAddress">Property Address <span class="required">*</span></label>
+                                <input type="text" id="propertyAddress" name="propertyAddress" required class="input" readonly>
+                                <small class="input-help">This is the address you searched for</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="comments">Additional Information</label>
+                                <textarea id="comments" name="comments" rows="4" class="input" placeholder="Any specific questions or requirements? (Optional)"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <div class="form-group checkbox-group">
+                                <label>
+                                    <input type="checkbox" id="agreeTerms" name="agreeTerms" required>
+                                    <span>I consent to receiving my solar results via email and agree to be contacted by phone, email, or SMS regarding solar panel installation. You can unsubscribe at any time. <span class="required">*</span></span>
+                                </label>
+                            </div>
+                            <p class="privacy-note">We respect your privacy. Your information will never be shared with third parties. See our <a href="#" class="privacy-link">privacy policy</a>.</p>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" id="backToStep3" class="btn btn-outline btn-large" onclick="window.navigateToStep(3)">← Back to Results</button>
+                            <button type="submit" class="btn btn-primary btn-large">
+                                <span>Get My Results</span>
+                                <span>→</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Success Message -->
+                <div class="calculator-step" id="stepSuccess" style="display: none;">
+                    <div class="success-message">
+                        <div class="success-icon">✓</div>
+                        <h3>Your Results Are On The Way!</h3>
+                        <p class="success-main">We've sent your complete solar savings report to <strong id="confirmEmail"></strong></p>
+                        <div class="success-details">
+                            <p>📧 Check your inbox for your personalized solar analysis</p>
+                            <p>📞 One of our experts will contact you within 24 hours</p>
+                            <p>💡 Your report includes detailed recommendations and financing options</p>
+                        </div>
+                        <div class="success-actions">
+                            <button id="startOver" class="btn btn-primary btn-large">Calculate Another Property</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 SolarCalc. All rights reserved.</p>
+            <p class="disclaimer">Estimates are indicative only. Actual savings may vary based on location, installation, and usage patterns.</p>
+        </div>
+    </footer>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>Processing your request...</p>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
